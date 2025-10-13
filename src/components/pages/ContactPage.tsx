@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import Swal from "sweetalert2";
+
+
 import {
   Phone,
   Mail,
@@ -85,6 +88,15 @@ export function ContactPage() {
         throw new Error(res.data?.message || `API error: ${res.status}`);
       }
 
+      
+
+Swal.fire({
+  icon: "success",
+  title: "Message Sent",
+  text: res.data?.message || "Your message has been sent successfully!",
+  confirmButtonText: "OK",
+});
+
       setShowThankYou(true);
       setFormData({
         fullName: "",
@@ -107,6 +119,8 @@ export function ContactPage() {
       setLoading(false);
     }
   };
+
+
 
   const contactMethods = [
     {
