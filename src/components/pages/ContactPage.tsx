@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import {
   Phone,
   Mail,
@@ -41,13 +42,9 @@ export function ContactPage() {
   });
 
   const [showThankYou, setShowThankYou] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
-
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    console.log("Form submitted:", formData);
-    setShowThankYou(true);
-  };
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -58,60 +55,58 @@ export function ContactPage() {
     });
   };
 
-  // ✅ Thank You Page
-  if (showThankYou) {
-    return (
-      <div className="py-20">
-        <div className="container mx-auto px-4">
-          <div className="max-w-2xl mx-auto text-center">
-            <Card className="p-12">
-              <CardContent>
-                <div className="mb-8">
-                  <div className="mx-auto w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mb-6">
-                    <CheckCircle className="h-10 w-10 text-green-600" />
-                  </div>
-                  <h1 className="text-4xl font-bold mb-4 text-green-600">
-                    Thank You!
-                  </h1>
-                  <p className="text-xl text-muted-foreground mb-8">
-                    Your message has been successfully submitted. Our team will
-                    review your inquiry and get back to you within 24 hours.
-                  </p>
-                </div>
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
 
-                <div className="bg-primary/10 border border-primary/20 rounded-lg p-6 mb-8">
-                  <h3 className="text-xl font-bold mb-2">
-                    Need Immediate Support?
-                  </h3>
-                  <p className="text-muted-foreground mb-4">
-                    For urgent inquiries or immediate assistance, please call
-                    our support line:
-                  </p>
-                  <div className="flex items-center justify-center gap-2 text-primary font-bold text-lg">
-                    <Phone className="h-5 w-5" />
-                    <span>8814930229</span>
-                  </div>
-                </div>
+    // Map formData to backend keys
+    const payload = {
+      fullName: formData.fullName,
+      emailAddress: formData.email,
+      phoneNumber: formData.phone,
+      subject: "Support Request",
+      message: formData.message,
+      // Optional fields can remain
+      company: formData.company || undefined,
+      service: formData.service || undefined,
+      industry: formData.industry || undefined,
+      timeline: formData.timeline || undefined,
+    };
 
-                <div className="space-y-4">
-                  <Button
-                    onClick={() => setShowThankYou(false)}
-                    variant="outline"
-                    className="w-full"
-                  >
-                    Submit Another Inquiry
-                  </Button>
-                  <Button onClick={() => navigate("/")} className="w-full">
-                    Return to Home
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </div>
-    );
-  }
+    try {
+      const res = await axios.post(
+        "https://cakistockmarket.com/api/v1/contact/hiverift",
+        payload,
+        { headers: { "Content-Type": "application/json" } }
+      );
+
+      if (res.status !== 200 && res.status !== 201) {
+        throw new Error(res.data?.message || `API error: ${res.status}`);
+      }
+
+      setShowThankYou(true);
+      setFormData({
+        fullName: "",
+        email: "",
+        phone: "",
+        company: "",
+        service: "",
+        industry: "",
+        timeline: "",
+        message: "",
+      });
+    } catch (err: any) {
+      console.error("API call failed:", err);
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Failed to send message. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const contactMethods = [
     {
@@ -144,22 +139,20 @@ export function ContactPage() {
     },
   ];
 
-const offices = [
-  {
-    city: "New Delhi",
-    address: "New Rohtak Rd, Ratan Nagar, Karol Bagh",
-    zipcode: "New Delhi, Delhi, 110005",
-    phone: "+91 8814930229, 011 71367194",
-    hours: "Service 24*7",
-  },
-  {
-    city: "Cambridge",
-    address: "265 Freure Drive",
-    zipcode: "Cambridge, ON, N1S 0C1",
-
-  },
-];
-
+  const offices = [
+    {
+      city: "New Delhi",
+      address: "New Rohtak Rd, Ratan Nagar, Karol Bagh",
+      zipcode: "New Delhi, Delhi, 110005",
+      phone: "+91 8814930229, 011 71367194",
+      hours: "Service 24*7",
+    },
+    {
+      city: "Cambridge",
+      address: "265 Freure Drive",
+      zipcode: "Cambridge, ON, N1S 0C1",
+    },
+  ];
 
   const faqs = [
     {
@@ -187,9 +180,9 @@ const offices = [
   return (
     <div className="py-20">
       <SEO
-        title="Thank You | HiveRift Technologies"
-        description="Thank you for contacting HiveRift Technologies. Our team will review your message and get back to you within 24 hours."
-        keywords="thank you, contact confirmation, HiveRift support"
+        title="Contact | HiveRift Technologies"
+        description="Get in touch with HiveRift Technologies. Our team will review your message and get back to you within 24 hours."
+        keywords="contact, HiveRift support, inquiries"
         url="https://hiverift.com/"
       />
       <div className="container mx-auto px-4">
@@ -249,6 +242,7 @@ const offices = [
               </CardDescription>
             </CardHeader>
             <CardContent>
+              {error && <p className="text-red-500 mb-4">{error}</p>}
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
@@ -402,8 +396,9 @@ const offices = [
                 <Button
                   type="submit"
                   className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
+                  disabled={loading}
                 >
-                  Send Message
+                  {loading ? "Sending..." : "Send Message"}
                 </Button>
               </form>
             </CardContent>
@@ -411,52 +406,44 @@ const offices = [
 
           {/* Contact Information */}
           <div className="space-y-8">
-            <div>
-              <h3 className="text-2xl font-bold mb-6">
-                Let's Start a Conversation
-              </h3>
-              <p className="text-muted-foreground mb-8">
-                Whether you have a specific project in mind or just want to
-                explore possibilities, we're here to help. Our team of experts
-                is ready to discuss your needs and provide tailored solutions.
-              </p>
-            </div>
-
             {/* Office Locations */}
-      <div>
-  <h4 className="font-semibold mb-4">Our Offices</h4>
-  <div className="space-y-4">
-    {offices.map((office, index) => (
-      <Card key={index} className="p-4">
-        <div className="flex items-start gap-3">
-          <MapPin className="h-5 w-5 text-primary mt-1 flex-shrink-0" />
-          <div>
-            <h5 className="font-semibold">{office.city}</h5>
-            <p className="text-sm text-muted-foreground">{office.address}</p>
-            <p className="text-sm text-muted-foreground">{office.zipcode}</p>
+            <div>
+              <h4 className="font-semibold mb-4">Our Offices</h4>
+              <div className="space-y-4">
+                {offices.map((office, index) => (
+                  <Card key={index} className="p-4">
+                    <div className="flex items-start gap-3">
+                      <MapPin className="h-5 w-5 text-primary mt-1 flex-shrink-0" />
+                      <div>
+                        <h5 className="font-semibold">{office.city}</h5>
+                        <p className="text-sm text-muted-foreground">
+                          {office.address}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {office.zipcode}
+                        </p>
 
-            {/* Phone section only if phone exists */}
-            {office.phone && (
-              <div className="flex items-center gap-1 mt-2">
-                <Phone className="h-4 w-4 text-primary" />
-                <span className="text-sm">{office.phone}</span>
+                        {office.phone && (
+                          <div className="flex items-center gap-1 mt-2">
+                            <Phone className="h-4 w-4 text-primary" />
+                            <span className="text-sm">{office.phone}</span>
+                          </div>
+                        )}
+
+                        {office.hours && (
+                          <div className="flex items-center gap-1 mt-1">
+                            <Clock className="h-4 w-4 text-primary" />
+                            <span className="text-sm text-muted-foreground">
+                              {office.hours}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+                ))}
               </div>
-            )}
-
-            {/* Hours section only if hours exist */}
-            {office.hours && (
-              <div className="flex items-center gap-1 mt-1">
-                <Clock className="h-4 w-4 text-primary" />
-                <span className="text-sm text-muted-foreground">{office.hours}</span>
-              </div>
-            )}
-          </div>
-        </div>
-      </Card>
-    ))}
-  </div>
-</div>
-
+            </div>
 
             {/* FAQ Section */}
             <div>
@@ -465,9 +452,7 @@ const offices = [
                 {faqs.map((faq, index) => (
                   <Card key={index} className="p-4">
                     <h5 className="font-semibold mb-2">{faq.question}</h5>
-                    <p className="text-sm text-muted-foreground">
-                      {faq.answer}
-                    </p>
+                    <p className="text-sm text-muted-foreground">{faq.answer}</p>
                   </Card>
                 ))}
               </div>
